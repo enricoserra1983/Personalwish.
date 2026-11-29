@@ -781,9 +781,12 @@ export default function Home() {
         if(!response.ok)throw new Error(data.error||"Non riesco a leggere il documento.");
         raw=data.text||"";
       }
-      const rows=raw.replace(/\r/g,"").split("\n").map(line=>line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,"").trim()).filter(Boolean);
+      const rows=raw.replace(/\r/g,"").split("\n").map(line=>line.trim()).filter(Boolean);
       const products:{title:string;product_url:string|null}[]=[];
-      for(const row of rows){
+      for(const rawRow of rows){
+        const startsNumberedItem=/^\s*\d+[.)]\s+/.test(rawRow);
+        const row=rawRow.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,"").trim();
+        if(!row)continue;
         const urlMatch=row.match(/https?:\/\/[^\s<>"']+/i);
         if(urlMatch){
           const productUrl=urlMatch[0].replace(/[),.;\]}]+$/,"");
@@ -797,7 +800,11 @@ export default function Home() {
           }
           continue;
         }
-        products.push({title:row,product_url:null});
+        if(!startsNumberedItem&&products.length){
+          products[products.length-1].title=(products[products.length-1].title+" "+row).trim();
+        }else{
+          products.push({title:row,product_url:null});
+        }
       }
       const unique=products.filter((item,index)=>products.findIndex(other=>other.title.toLowerCase()===item.title.toLowerCase())===index);
       if(!unique.length)throw new Error("Nel documento non ho trovato prodotti da importare.");
