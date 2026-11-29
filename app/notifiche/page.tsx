@@ -83,7 +83,7 @@ export default function NotificationsPage() {
 
   return <main className="notificationsPage">
     <header className="notificationsHeader">
-      <a href="/" className="notificationsBrand"><img src="/mypersonalwish-logo.svg" alt="" /> <span>MyPersonal<span className="brandAccent">Wish</span></span></a>
+      <a href="/" className="notificationsBrand"><img src="/mypersonalwish-logo-horizontal.png" alt="MyPersonalWish" /></a>
       <a href="/" className="notificationsBack">Torna alle liste</a>
     </header>
     <section className="notificationsContent">
