@@ -784,7 +784,19 @@ export default function Home() {
       const rows=raw.replace(/\r/g,"").split("\n").map(line=>line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,"").trim()).filter(Boolean);
       const products:{title:string;product_url:string|null}[]=[];
       for(const row of rows){
-        if(/^https?:\/\//i.test(row)&&products.length&&!products[products.length-1].product_url){products[products.length-1].product_url=row;continue;}
+        const urlMatch=row.match(/https?:\/\/[^\s<>"']+/i);
+        if(urlMatch){
+          const productUrl=urlMatch[0].replace(/[),.;\]}]+$/,"");
+          const title=row.replace(urlMatch[0],"").replace(/[\s\-–—|:()[\]{}]+$/g,"").replace(/^[\s\-–—|:()[\]{}]+/g,"").trim();
+          if(title){
+            products.push({title,product_url:productUrl});
+          }else if(products.length&&!products[products.length-1].product_url){
+            products[products.length-1].product_url=productUrl;
+          }else{
+            products.push({title:productUrl,product_url:productUrl});
+          }
+          continue;
+        }
         products.push({title:row,product_url:null});
       }
       const unique=products.filter((item,index)=>products.findIndex(other=>other.title.toLowerCase()===item.title.toLowerCase())===index);
