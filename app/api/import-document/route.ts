@@ -8,12 +8,12 @@ export const runtime = "nodejs";
 
 function htmlToTextWithLinks(html: string) {
   return html
-    .replace(/<a\\b[^>]*href=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi, (_match, href, label) => {
+    .replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_match, href, label) => {
       const cleanLabel = label.replace(/<[^>]+>/g, "").trim();
-      return cleanLabel ? cleanLabel + "\\n" + href + "\\n" : href + "\\n";
+      return cleanLabel ? cleanLabel + "\n" + href + "\n" : href + "\n";
     })
-    .replace(/<br\\s*\\/?>/gi, "\\n")
-    .replace(/<\\/(?:p|div|li|h[1-6]|tr)>/gi, "\\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|li|h[1-6]|tr)>/gi, "\n")
     .replace(/<[^>]+>/g, "")
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
@@ -21,7 +21,7 @@ function htmlToTextWithLinks(html: string) {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&nbsp;/g, " ")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
