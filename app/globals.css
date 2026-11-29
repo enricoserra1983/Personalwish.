@@ -547,7 +547,7 @@
 
 /* Centro notifiche */
 .notificationsPage{min-height:100vh;background:#faf8fd;color:#292536}
-.notificationsHeader{height:68px;padding:0 max(22px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #eee9f4}
+.notificationsHeader{min-height:88px;height:auto;padding:8px max(22px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-bottom:1px solid #eee9f4}
 .notificationsBrand{display:flex;align-items:center;gap:10px;color:#7654b5;font-weight:800;text-decoration:none;font-size:19px}
 .notificationsBack{color:#7654b5;text-decoration:none;font-weight:700;font-size:13px}
 .notificationsContent{width:min(900px,calc(100% - 32px));margin:38px auto;padding-bottom:60px}
@@ -568,7 +568,7 @@
 .notificationsEmpty b{color:#393443}
 .notificationsEmpty span{max-width:360px;font-size:13px;line-height:1.5}
 .notificationsError{padding:12px;border-radius:10px;background:#fff0f0;color:#a22}
-@media(max-width:600px){.notificationsHeader{padding:0 16px}.notificationsContent{margin:24px auto}.notificationsTitleRow{align-items:flex-start;flex-direction:column}.notificationsTitleRow h1{font-size:29px}.notificationsReadAll{width:100%;justify-content:center}.notificationCard{padding:13px;gap:10px}}
+@media(max-width:600px){.notificationsHeader{min-height:84px;padding:8px 14px}.notificationsBrand{flex:0 1 auto;min-width:0}.notificationsBrand img{width:min(230px,calc(100vw - 145px))}.notificationsBack{font-size:12px;white-space:nowrap}.notificationsContent{margin:24px auto}.notificationsTitleRow{align-items:flex-start;flex-direction:column}.notificationsTitleRow h1{font-size:29px}.notificationsReadAll{width:100%;justify-content:center}.notificationCard{padding:13px;gap:10px}}
 
 .friendRemoveButton{background:#fff4f3;color:#a96870;border:1px solid #f3e1df}
 .friendProfileButton{padding:13px 15px;gap:10px}
@@ -1697,7 +1697,7 @@ button,input,select,textarea{font-family:inherit}
 .authBrand{display:inline-flex;align-items:center;gap:10px}
 .authBrand img{width:42px;height:42px;object-fit:contain}
 .authBrand>span{font-weight:800;letter-spacing:-.5px}
-.notificationsBrand img{display:block;width:190px;height:auto;max-height:48px;object-fit:contain}
+.notificationsBrand img{display:block;width:clamp(220px,32vw,300px);height:auto;max-height:none;object-fit:contain}
 .notificationsBrand{gap:9px}
 .sharedHeaderFriendList .sharedBrand{gap:7px!important}
 .sharedHeaderFriendList .sharedBrand img{width:37px;height:37px;object-fit:contain}
