@@ -124,12 +124,6 @@ export default function NotificationsPage() {
                     <span className="notificationUnreadDot" aria-label="Non letta" />
                   )}
                 </button>
-                <small className="notificationDate">
-                  {new Date(item.created_at).toLocaleString("it-IT", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                </small>
                 <button
                   type="button"
                   className="notificationDelete"
@@ -139,6 +133,12 @@ export default function NotificationsPage() {
                   <X size={17} />
                 </button>
               </div>
+              <small className="notificationDate">
+                {new Date(item.created_at).toLocaleString("it-IT", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}
+              </small>
               {item.type === "friend_request" && item.friend_request_id && (
                 <div className="notificationActions">
                   <button
