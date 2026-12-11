@@ -81,6 +81,7 @@ export default function Home() {
   const router = useRouter();
   const [profileName, setProfileName] = useState("Utente");
   const [profileEmail, setProfileEmail] = useState("");
+  const [profileUsername,setProfileUsername]=useState("");
   const [profileUserId, setProfileUserId] = useState("");
   const [firstName,setFirstName]=useState("");
   const [lastName,setLastName]=useState("");
@@ -229,22 +230,26 @@ export default function Home() {
     }
     const {data:profile,error:profileLoadError}=profileResult;
     if(profileLoadError) throw profileLoadError;
-    const metadataName = user.user_metadata?.display_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Utente";
+    const metadataName = user.user_metadata?.username || user.user_metadata?.display_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Utente";
+    const registeredBirthDate = String(user.user_metadata?.birth_date || user.user_metadata?.birth_date_for_age_check || "");
+    const savedBirthDate = profile?.birth_date || registeredBirthDate;
     const name = [profile?.first_name,profile?.last_name].filter(Boolean).join(" ") || metadataName;
     setProfileName(String(name));
     setProfileEmail(user.email || "");
+    setProfileUsername(String(profile?.username || metadataName));
     setProfileUserId(user.id);
 
     const { error: profileError } = await supabase.from("profiles").upsert({
       id: user.id,
       username: profile?.username || String(metadataName),
       display_name: String(name),
+      birth_date: savedBirthDate || null,
     }, { onConflict: "id" });
     if (profileError) throw profileError;
     setFirstName(profile?.first_name||"");
     setLastName(profile?.last_name||"");
     setCity(profile?.city||"");
-    setBirthDate(profile?.birth_date||"");
+    setBirthDate(savedBirthDate);
     setBirthdayVisible(profile?.birthday_visible||false);
     setAllowUserSearch(profile?.allow_user_search ?? true);
     setAllowFriendRequests(profile?.allow_friend_requests ?? true);
@@ -1228,7 +1233,7 @@ export default function Home() {
         {tab === "profile" && <><div className="welcome"><div><h1>Il mio profilo.</h1><p>Personalizza le informazioni che condividi su MyPersonalWish.</p></div></div>
           <section className="profileEditor">
             <div className="profilePhotoArea"><div className="avatar profileAvatarLarge">{profileAvatarUrl?<img src={profileAvatarUrl} alt="Foto profilo"/>:profileName.charAt(0).toUpperCase()}</div><div><b>La tua foto profilo</b><p>Questa immagine ti rappresenterà nelle chat e tra gli amici.</p><button type="button" className="outline" onClick={()=>avatarInputRef.current?.click()} disabled={uploadingAvatar}>{uploadingAvatar?"Caricamento...":"Scegli una foto"}</button><input ref={avatarInputRef} type="file" accept="image/*" hidden onChange={e=>{uploadProfileAvatar(e.target.files?.[0]||null);e.currentTarget.value="";}}/></div></div>
-            <div className="profileFormGrid"><label>Nome<input value={firstName} onChange={e=>setFirstName(e.target.value)} maxLength={60} placeholder="Il tuo nome"/></label><label>Cognome<input value={lastName} onChange={e=>setLastName(e.target.value)} maxLength={60} placeholder="Il tuo cognome"/></label><label>Città<input value={city} onChange={e=>setCity(e.target.value)} maxLength={80} placeholder="La tua città"/></label><label>Data di nascita<input type="date" value={birthDate} onChange={e=>setBirthDate(e.target.value)}/></label><div className="profileEmailField"><span>Email</span><b>{profileEmail}</b></div></div>
+            <div className="profileFormGrid"><label>Nome utente<input value={profileUsername} readOnly disabled aria-readonly="true"/></label><label>Nome<input value={firstName} onChange={e=>setFirstName(e.target.value)} maxLength={60} placeholder="Il tuo nome"/></label><label>Cognome<input value={lastName} onChange={e=>setLastName(e.target.value)} maxLength={60} placeholder="Il tuo cognome"/></label><label>Città<input value={city} onChange={e=>setCity(e.target.value)} maxLength={80} placeholder="La tua città"/></label><label>Data di nascita<input type="date" value={birthDate} onChange={e=>setBirthDate(e.target.value)}/></label><div className="profileEmailField"><span>Email</span><b>{profileEmail}</b></div></div>
             <div className="birthdayPrivacy"><div><b>Mostra il mio compleanno agli amici</b><p>Se disattivato, la data resta privata e gli amici non riceveranno promemoria.</p></div><PrivacyToggle label={birthdayVisible?"Visibile agli amici":"Privato"} value={birthdayVisible} onClick={()=>setBirthdayVisible(v=>!v)}/></div>
             <div className="addRow"><button type="button" onClick={saveProfile} disabled={savingProfile}>{savingProfile?"Salvataggio...":"Salva modifiche"}</button></div>
           </section>
