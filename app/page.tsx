@@ -854,9 +854,51 @@ export default function Home() {
     setDeletingAccount(true);
     setError("");
     const supabase = createClient();
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) {
+      setError("Sessione non valida. Accedi nuovamente e riprova.");
+      setDeletingAccount(false);
+      return;
+    }
+
+    // Elimina i file tramite Storage API: non è consentito cancellare
+    // direttamente le righe di storage.objects con SQL.
+    async function removeUserStorageFiles(bucket: "wishlist-images" | "profile-images", folder: string): Promise<void> {
+      let offset = 0;
+      const limit = 100;
+      while (true) {
+        const { data: entries, error: listError } = await supabase.storage.from(bucket).list(folder, { limit, offset });
+        if (listError) throw new Error("Impossibile leggere il bucket " + bucket + ": " + listError.message);
+        if (!entries || entries.length === 0) break;
+
+        const files = entries.filter(entry => entry.id !== null).map(entry => folder + "/" + entry.name);
+        const folders = entries.filter(entry => entry.id === null).map(entry => entry.name);
+
+        for (const file of files) {
+          const { error: removeError } = await supabase.storage.from(bucket).remove([file]);
+          if (removeError) throw new Error("Impossibile eliminare un file da " + bucket + ": " + removeError.message);
+        }
+        for (const child of folders) {
+          await removeUserStorageFiles(bucket, folder + "/" + child);
+        }
+        if (entries.length < limit) break;
+        offset += limit;
+      }
+    }
+
+    try {
+      await removeUserStorageFiles("wishlist-images", authData.user.id);
+      await removeUserStorageFiles("profile-images", authData.user.id);
+    } catch (storageError) {
+      const message = storageError instanceof Error ? storageError.message : String(storageError);
+      setError("Non è stato possibile eliminare i file dell'account. L'account non è stato eliminato. " + message);
+      setDeletingAccount(false);
+      return;
+    }
+
     const { error: deleteError } = await supabase.rpc("delete_my_account");
     if (deleteError) {
-      setError("Non è stato possibile eliminare l'account: " + deleteError.message + ". Verifica di aver applicato la procedura SQL di eliminazione account in Supabase.");
+      setError("File rimossi, ma non è stato possibile eliminare l'account: " + deleteError.message + ". Verifica di aver aggiornato la procedura SQL in Supabase.");
       setDeletingAccount(false);
       return;
     }
