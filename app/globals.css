@@ -2221,3 +2221,8 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:foc
   .notificationsBrand img{width:190px!important}
   .notificationsBack{flex:0 0 auto!important;font-size:12px!important}
 }
+
+/* Header notifiche uniforme allo sfondo della home. */
+.notificationsHeader{
+  background:#f5f7fa!important;
+}
