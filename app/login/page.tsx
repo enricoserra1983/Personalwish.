@@ -111,7 +111,7 @@ export default function LoginPage() {
           if (rememberMe) window.localStorage.setItem("personalwish-remembered-email", email.trim());
           else window.localStorage.removeItem("personalwish-remembered-email");
         } catch {}
-        await sendInviteRequest();
+        await completeInviteRequest();
         router.replace(nextPath);
         router.refresh();
       }
