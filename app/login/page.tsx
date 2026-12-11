@@ -92,7 +92,7 @@ export default function LoginPage() {
           email,
           password,
           options: {
-            data: { display_name: name.trim(), birth_date_for_age_check: birthDate },
+            data: { username: name.trim(), display_name: name.trim(), birth_date: birthDate, birth_date_for_age_check: birthDate },
             emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}${getInviteId() ? `&invite=${encodeURIComponent(getInviteId()!)}` : ""}`,
           },
         });
