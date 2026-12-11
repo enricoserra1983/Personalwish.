@@ -32,13 +32,12 @@ export async function GET(request: Request) {
       return NextResponse.redirect(new URL("/login?error=link-expired", url.origin));
     }
 
-    const inviteId = url.searchParams.get("invite");
-    if (inviteId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(inviteId)) {
-      const { error: inviteError } = await supabase.rpc("send_friend_request", {
-        p_recipient_id: inviteId,
-        p_share_token: null,
+    const inviteToken = url.searchParams.get("invite");
+    if (inviteToken && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(inviteToken)) {
+      const { error: inviteError } = await supabase.rpc("complete_friend_invite", {
+        p_token: inviteToken,
       });
-      if (inviteError && !inviteError.message.toLowerCase().includes("siete già amici")) {
+      if (inviteError) {
         return NextResponse.redirect(new URL("/?invite_error=1", url.origin));
       }
     }
