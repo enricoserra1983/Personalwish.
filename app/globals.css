@@ -2108,3 +2108,94 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:foc
   .authConfirmation h1{font-size:24px}
   .authConfirmationIcon{width:68px;height:68px;border-radius:21px}
 }
+
+
+/* Fix layout centro notifiche: data sotto il contenuto, X in colonna dedicata. */
+.notificationsList{
+  max-height:none!important;
+  overflow:visible!important;
+  padding:2px 2px 12px!important;
+  gap:12px!important;
+}
+.notificationCard{
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+  overflow:visible!important;
+  padding:15px!important;
+}
+.notificationCard.unread{padding-left:11px!important}
+.notificationTopRow{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 36px!important;
+  grid-template-rows:auto!important;
+  align-items:start!important;
+  gap:8px 10px!important;
+  width:100%!important;
+}
+.notificationOpen{
+  grid-column:1!important;
+  grid-row:1!important;
+  display:grid!important;
+  grid-template-columns:40px minmax(0,1fr) 9px!important;
+  align-items:start!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  padding:0!important;
+  white-space:normal!important;
+}
+.notificationIcon{grid-column:1!important;grid-row:1!important}
+.notificationText{
+  grid-column:2!important;
+  grid-row:1!important;
+  min-width:0!important;
+  width:100%!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  overflow-wrap:anywhere!important;
+}
+.notificationText b,.notificationText>span{
+  display:block!important;
+  width:100%!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+}
+.notificationUnreadDot{grid-column:3!important;grid-row:1!important}
+.notificationDelete{
+  grid-column:2!important;
+  grid-row:1!important;
+  justify-self:end!important;
+  align-self:start!important;
+  width:32px!important;
+  height:32px!important;
+  z-index:2;
+}
+.notificationDate{
+  display:block!important;
+  margin:9px 42px 0 50px!important;
+  padding:0!important;
+  font-size:11px!important;
+  line-height:1.4!important;
+  color:#8a8492!important;
+  white-space:normal!important;
+}
+.notificationActions{margin:11px 0 0 50px!important}
+@media(max-width:600px){
+  .notificationsContent{width:calc(100% - 24px)!important;margin:20px auto!important}
+  .notificationsList{max-height:none!important;overflow:visible!important;gap:10px!important}
+  .notificationCard{padding:13px!important;border-radius:14px!important}
+  .notificationCard.unread{padding-left:9px!important}
+  .notificationTopRow{grid-template-columns:minmax(0,1fr) 30px!important;gap:7px!important}
+  .notificationOpen{grid-template-columns:36px minmax(0,1fr) 8px!important;gap:8px!important}
+  .notificationIcon{width:36px!important;height:36px!important;flex-basis:36px!important}
+  .notificationText b{font-size:13px!important;line-height:1.35!important}
+  .notificationText>span{font-size:12px!important;line-height:1.45!important}
+  .notificationDelete{width:29px!important;height:29px!important}
+  .notificationDate{margin:8px 36px 0 44px!important}
+  .notificationActions{margin:10px 0 0 44px!important}
+}
