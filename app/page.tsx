@@ -863,7 +863,8 @@ export default function Home() {
 
     // Elimina i file tramite Storage API: non è consentito cancellare
     // direttamente le righe di storage.objects con SQL.
-    async function removeUserStorageFiles(bucket: "wishlist-images" | "profile-images", folder: string): Promise<void> {
+    async function collectUserStorageFiles(bucket: "wishlist-images" | "profile-images", folder: string): Promise<string[]> {
+      const paths: string[] = [];
       let offset = 0;
       const limit = 100;
       while (true) {
@@ -871,24 +872,24 @@ export default function Home() {
         if (listError) throw new Error("Impossibile leggere il bucket " + bucket + ": " + listError.message);
         if (!entries || entries.length === 0) break;
 
-        const files = entries.filter(entry => entry.id !== null).map(entry => folder + "/" + entry.name);
-        const folders = entries.filter(entry => entry.id === null).map(entry => entry.name);
-
-        for (const file of files) {
-          const { error: removeError } = await supabase.storage.from(bucket).remove([file]);
-          if (removeError) throw new Error("Impossibile eliminare un file da " + bucket + ": " + removeError.message);
-        }
-        for (const child of folders) {
-          await removeUserStorageFiles(bucket, folder + "/" + child);
+        paths.push(...entries.filter(entry => entry.id !== null).map(entry => folder + "/" + entry.name));
+        for (const child of entries.filter(entry => entry.id === null)) {
+          paths.push(...await collectUserStorageFiles(bucket, folder + "/" + child.name));
         }
         if (entries.length < limit) break;
         offset += limit;
       }
+      return paths;
     }
 
     try {
-      await removeUserStorageFiles("wishlist-images", authData.user.id);
-      await removeUserStorageFiles("profile-images", authData.user.id);
+      for (const bucket of ["wishlist-images", "profile-images"] as const) {
+        const paths = await collectUserStorageFiles(bucket, authData.user.id);
+        for (let index = 0; index < paths.length; index += 100) {
+          const { error: removeError } = await supabase.storage.from(bucket).remove(paths.slice(index, index + 100));
+          if (removeError) throw new Error("Impossibile eliminare file da " + bucket + ": " + removeError.message);
+        }
+      }
     } catch (storageError) {
       const message = storageError instanceof Error ? storageError.message : String(storageError);
       setError("Non è stato possibile eliminare i file dell'account. L'account non è stato eliminato. " + message);
