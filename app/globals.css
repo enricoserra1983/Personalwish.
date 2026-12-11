@@ -2199,3 +2199,25 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:foc
   .notificationDate{margin:8px 36px 0 44px!important}
   .notificationActions{margin:10px 0 0 44px!important}
 }
+
+
+/* Logo centro notifiche: stesse dimensioni del logo nella home. */
+.notificationsBrand{
+  flex:0 1 auto!important;
+  min-width:0!important;
+  max-width:210px!important;
+}
+.notificationsBrand img{
+  display:block!important;
+  width:210px!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  object-fit:contain!important;
+}
+@media(max-width:650px){
+  .notificationsHeader{gap:8px!important}
+  .notificationsBrand{max-width:190px!important}
+  .notificationsBrand img{width:190px!important}
+  .notificationsBack{flex:0 0 auto!important;font-size:12px!important}
+}
