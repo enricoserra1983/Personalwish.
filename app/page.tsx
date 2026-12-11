@@ -498,43 +498,59 @@ export default function Home() {
     setError("Componenti del gruppo aggiornati.");
   }
 
-  function getInviteUrl() {
-    return window.location.origin + "/login?invite=" + encodeURIComponent(profileUserId);
+  async function getInviteUrl() {
+    const { data: token, error: inviteError } = await createClient().rpc("create_friend_invite_link");
+    if (inviteError || !token) throw new Error(inviteError?.message || "Non è stato possibile creare il link di invito.");
+    return window.location.origin + "/login?invite=" + encodeURIComponent(token);
   }
 
-  function inviteMessage() {
-    return "Ti invito su MyPersonalWish! Crea e condividi le tue liste dei desideri con amici e familiari: " + getInviteUrl();
+  function inviteMessage(url: string) {
+    return "Ti invito su MyPersonalWish! Crea e condividi le tue liste dei desideri con amici e familiari: " + url;
   }
 
   async function copyInviteLink() {
     try {
-      await navigator.clipboard.writeText(getInviteUrl());
+      const url = await getInviteUrl();
+      await navigator.clipboard.writeText(url);
       setInviteCopied(true);
-    } catch {
-      setError("Non riesco a copiare automaticamente il link. Puoi copiarlo da: " + getInviteUrl());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Non riesco a creare o copiare il link di invito.");
     }
   }
 
-  function shareInviteWhatsApp() {
-    window.open("https://wa.me/?text=" + encodeURIComponent(inviteMessage()), "_blank", "noopener,noreferrer");
+  async function shareInviteWhatsApp() {
+    try {
+      const url = await getInviteUrl();
+      window.open("https://wa.me/?text=" + encodeURIComponent(inviteMessage(url)), "_blank", "noopener,noreferrer");
+    } catch (err) { setError(err instanceof Error ? err.message : "Non è stato possibile creare il link."); }
   }
 
-  function shareInviteFacebook() {
-    window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(getInviteUrl()), "_blank", "noopener,noreferrer");
+  async function shareInviteFacebook() {
+    try {
+      const url = await getInviteUrl();
+      window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url), "_blank", "noopener,noreferrer");
+    } catch (err) { setError(err instanceof Error ? err.message : "Non è stato possibile creare il link."); }
   }
 
   async function shareInviteNative() {
-    if (navigator.share) {
-      try { await navigator.share({ title: "Invito a MyPersonalWish", text: inviteMessage(), url: getInviteUrl() }); }
-      catch (err) { if (!(err instanceof Error && err.name === "AbortError")) setError("Condivisione non disponibile."); }
-    } else {
-      await copyInviteLink();
-      setError("Link copiato: incollalo nell'app in cui vuoi invitare il tuo amico.");
-    }
+    try {
+      const url = await getInviteUrl();
+      if (navigator.share) {
+        try { await navigator.share({ title: "Invito a MyPersonalWish", text: inviteMessage(url), url }); }
+        catch (err) { if (!(err instanceof Error && err.name === "AbortError")) setError("Condivisione non disponibile."); }
+      } else {
+        await navigator.clipboard.writeText(url);
+        setInviteCopied(true);
+        setError("Link copiato: incollalo nell'app in cui vuoi invitare il tuo amico.");
+      }
+    } catch (err) { setError(err instanceof Error ? err.message : "Non è stato possibile creare il link."); }
   }
 
-  function shareInviteEmail() {
-    window.location.href = "mailto:?subject=" + encodeURIComponent("Ti invito su MyPersonalWish") + "&body=" + encodeURIComponent(inviteMessage());
+  async function shareInviteEmail() {
+    try {
+      const url = await getInviteUrl();
+      window.location.href = "mailto:?subject=" + encodeURIComponent("Ti invito su MyPersonalWish") + "&body=" + encodeURIComponent(inviteMessage(url));
+    } catch (err) { setError(err instanceof Error ? err.message : "Non è stato possibile creare il link."); }
   }
 
   async function searchFriends() {
