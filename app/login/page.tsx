@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Gift, LoaderCircle, Eye, EyeOff } from "lucide-react";
+import { Gift, LoaderCircle, Eye, EyeOff, MailCheck, ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Mode = "login" | "signup" | "forgot";
@@ -20,6 +20,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [signupEmailSent, setSignupEmailSent] = useState(false);
 
   useEffect(() => {
     try {
@@ -55,6 +56,7 @@ export default function LoginPage() {
     setMode(next);
     setError("");
     setMessage("");
+    setSignupEmailSent(false);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -100,7 +102,7 @@ export default function LoginPage() {
           router.replace(nextPath);
           router.refresh();
         } else {
-          setMessage("Registrazione completata. Controlla la tua email per confermare l'account. Dopo la conferma tornerai alla lista condivisa.");
+          setSignupEmailSent(true);
         }
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
@@ -121,6 +123,32 @@ export default function LoginPage() {
   }
 
   const isForgot = mode === "forgot";
+
+  if (signupEmailSent) {
+    return (
+      <main className="authShell">
+        <section className="authCard authConfirmation">
+          <Link href="/" className="authBrand">
+            <img src="/mypersonalwish-logo-horizontal.png" alt="MyPersonalWish" />
+          </Link>
+          <div className="authConfirmationIcon"><MailCheck size={34} strokeWidth={1.8} /></div>
+          <h1>Controlla la tua email!</h1>
+          <p className="authIntro">Ti abbiamo inviato un'email di conferma a:</p>
+          <p className="authConfirmationEmail">{email}</p>
+          <p className="authConfirmationText">
+            Per completare la registrazione su MyPersonalWish, apri il messaggio che ti abbiamo inviato e clicca sul link di conferma.
+          </p>
+          <div className="authConfirmationHint">
+            <strong>Non trovi l'email?</strong>
+            <span>Controlla anche la cartella Spam o Posta indesiderata. Potrebbero essere necessari alcuni minuti per riceverla.</span>
+          </div>
+          <button type="button" className="authSubmit authConfirmationBack" onClick={() => changeMode("login")}>
+            <ArrowLeft size={17} /> Torna all'accesso
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="authShell">
