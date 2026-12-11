@@ -35,16 +35,16 @@ export default function LoginPage() {
     } catch {}
   }, []);
 
-  function getInviteId() {
+  function getInviteToken() {
     const value = new URLSearchParams(window.location.search).get("invite");
     return value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : null;
   }
 
-  async function sendInviteRequest() {
-    const inviterId = getInviteId();
-    if (!inviterId) return;
-    const { error } = await createClient().rpc("send_friend_request", { p_recipient_id: inviterId, p_share_token: null });
-    if (error && !error.message.toLowerCase().includes("siete già amici")) throw error;
+  async function completeInviteRequest() {
+    const token = getInviteToken();
+    if (!token) return;
+    const { error } = await createClient().rpc("complete_friend_invite", { p_token: token });
+    if (error) throw error;
   }
 
   function getNextPath() {
@@ -93,12 +93,12 @@ export default function LoginPage() {
           password,
           options: {
             data: { username: name.trim(), display_name: name.trim(), birth_date: birthDate, birth_date_for_age_check: birthDate },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}${getInviteId() ? `&invite=${encodeURIComponent(getInviteId()!)}` : ""}`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}${getInviteToken() ? `&invite=${encodeURIComponent(getInviteToken()!)}` : ""}`,
           },
         });
         if (authError) throw authError;
         if (data.session) {
-          await sendInviteRequest();
+          await completeInviteRequest();
           router.replace(nextPath);
           router.refresh();
         } else {
