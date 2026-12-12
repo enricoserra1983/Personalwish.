@@ -53,7 +53,7 @@ export default function NotificationMenu({ unreadCount }: { unreadCount: number 
       const rect = wrap.current.getBoundingClientRect();
       setMenuPosition({
         top: Math.min(rect.bottom + 10, Math.max(12, window.innerHeight - 160)),
-        right: Math.max(12, window.innerWidth - rect.right)
+        right: 12
       });
     }
     setOpen(next);
