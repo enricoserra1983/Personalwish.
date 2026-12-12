@@ -117,8 +117,8 @@ export default function NotificationMenu({ unreadCount }: { unreadCount: number 
       {unreadCount > 0 && <span style={{ position:"absolute",right:-7,top:-7,minWidth:18,height:18,padding:"0 5px",borderRadius:99,background:"#d9485f",color:"#fff",fontSize:10,fontWeight:800,display:"grid",placeItems:"center",border:"2px solid #fff" }}>{unreadCount > 99 ? "99+" : unreadCount}</span>}
     </button>
     {open && typeof document !== "undefined" && createPortal(<section data-notification-menu role="dialog" aria-label="Notifiche recenti" style={{
-      position:"fixed",zIndex:9999,left:12,right:12,top:menuPosition.top,
-      width:"auto",maxWidth:420,maxHeight:"calc(100dvh - 100px)",
+      position:"fixed",zIndex:9999,right:12,top:menuPosition.top,
+      width:"min(360px, calc(100vw - 24px))",maxWidth:360,maxHeight:"calc(100dvh - 100px)",
       background:"#fff",border:"1px solid #e9e4ef",borderRadius:14,
       boxShadow:"0 12px 32px rgba(35,24,52,.16)",overflow:"hidden",color:"#29243b",
       display:"flex",flexDirection:"column",boxSizing:"border-box"
