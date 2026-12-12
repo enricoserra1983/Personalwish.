@@ -874,10 +874,20 @@ export default function Home() {
   }
 
   async function signOut() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.replace("/login");
-    router.refresh();
+    setError("");
+    try {
+      const supabase = createClient();
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) throw signOutError;
+
+      // Forza una navigazione completa: nelle PWA installate il router
+      // client-side può lasciare visibile la schermata autenticata.
+      window.location.replace("/login");
+    } catch (err) {
+      setError(err instanceof Error
+        ? `Impossibile uscire dall'account: ${err.message}`
+        : "Impossibile uscire dall'account. Controlla la connessione e riprova.");
+    }
   }
   async function deleteMyAccount() {
     const confirmed = window.confirm("Vuoi eliminare definitivamente il tuo account MyPersonalWish? Verranno cancellati anche profilo, liste e dati collegati. Questa operazione non può essere annullata.");
