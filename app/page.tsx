@@ -388,6 +388,20 @@ export default function Home() {
     return () => { active = false; window.clearInterval(interval); };
   }, []);
 
+  // Sincronizza il badge dell'icona PWA quando l'app è aperta.
+  useEffect(() => {
+    if (typeof navigator === "undefined") return;
+    const badgeNavigator = navigator as Navigator & {
+      setAppBadge?: (count?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    if (unreadNotificationCount > 0) {
+      void badgeNavigator.setAppBadge?.(unreadNotificationCount).catch(() => {});
+    } else {
+      void badgeNavigator.clearAppBadge?.().catch(() => {});
+    }
+  }, [unreadNotificationCount]);
+
   // Carica i dati della privacy solo dopo aver aperto il pannello.
   useEffect(() => {
     if (!showPrivacy || !activeList?.id) return;
