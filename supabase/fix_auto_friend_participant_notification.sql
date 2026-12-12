@@ -1,5 +1,6 @@
--- MyPersonalWish: blocca alla fonte le notifiche generate
--- dall'aggiunta automatica di amici alle liste condivise con tutti gli amici.
+-- MyPersonalWish: non notificare il proprietario quando un suo amico
+-- viene aggiunto come partecipante a una qualsiasi sua lista.
+-- La regola vale indipendentemente da visibilita e modalita di condivisione.
 -- Eseguire questo script DOPO gli altri script SQL delle notifiche.
 
 create or replace function public.notify_list_participant()
@@ -22,11 +23,9 @@ begin
   from public.wishlists w
   where w.id = new.wishlist_id;
 
-  -- Non notificare quando il membro viene aggiunto automaticamente
-  -- perché è già amico e la lista privata è aperta a tutti gli amici.
-  if coalesce(v_is_public, false) = false
-     and v_private_access_mode = 'all_friends'
-     and v_owner is not null
+  -- Non notificare mai il proprietario quando il partecipante è già
+  -- un suo amico, qualunque sia la visibilità o la modalità della lista.
+  if v_owner is not null
      and v_owner <> new.user_id then
 
     select exists (
