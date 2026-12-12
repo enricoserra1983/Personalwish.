@@ -2226,3 +2226,13 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:foc
 .notificationsHeader{
   background:#f5f7fa!important;
 }
+
+/* iOS Safari: evita lo zoom automatico quando si mette a fuoco un campo.
+   Safari ingrandisce la pagina se input/select/textarea hanno testo sotto 16px. */
+@media (max-width: 650px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
