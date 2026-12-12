@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { Bell, Gift, Users, UserPlus, LoaderCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -115,7 +116,7 @@ export default function NotificationMenu({ unreadCount }: { unreadCount: number 
       <Bell size={19}/>
       {unreadCount > 0 && <span style={{ position:"absolute",right:-7,top:-7,minWidth:18,height:18,padding:"0 5px",borderRadius:99,background:"#d9485f",color:"#fff",fontSize:10,fontWeight:800,display:"grid",placeItems:"center",border:"2px solid #fff" }}>{unreadCount > 99 ? "99+" : unreadCount}</span>}
     </button>
-    {open && <section data-notification-menu role="dialog" aria-label="Notifiche recenti" style={{
+    {open && typeof document !== "undefined" && createPortal(<section data-notification-menu role="dialog" aria-label="Notifiche recenti" style={{
       position:"fixed",zIndex:9999,right:menuPosition.right,top:menuPosition.top,
       width:"min(360px, calc(100vw - 24px))",maxHeight:"calc(100dvh - 100px)",
       background:"#fff",border:"1px solid #e9e4ef",borderRadius:14,
@@ -149,6 +150,6 @@ export default function NotificationMenu({ unreadCount }: { unreadCount: number 
           </div>)}
         </div> : <p style={{padding:18,textAlign:"center",fontSize:11,color:"#888397"}}>Non hai nuove notifiche.</p>}
       <button onClick={()=>{setOpen(false);router.push("/notifiche");}} style={{width:"100%",padding:11,background:"#faf8fd",color:"#7956c8",fontWeight:700,fontSize:11,border:0,borderTop:"1px solid #eeeaf4",flexShrink:0}}>Apri tutte le notifiche</button>
-    </section>}
+    </section>, document.body)}
   </div>;
 }
