@@ -2266,3 +2266,76 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:foc
  .sharedCompactRow>img,.sharedCompactRow>.sharedCompactPlaceholder{width:54px!important;height:54px!important;flex-basis:54px!important}
  .sharedCompactRow .reserveButton{min-width:68px!important;min-height:34px!important;padding:6px 8px!important;font-size:11px!important}
 }
+
+
+/* Correzione definitiva: riga singola e compatta per la lista personale */
+.ownerCompactList{gap:0!important}
+.ownerCompactRow{
+ display:grid!important;
+ grid-template-columns:26px 54px minmax(0,1fr) auto auto!important;
+ grid-template-rows:1fr!important;
+ align-items:center!important;
+ column-gap:7px!important;row-gap:0!important;
+ min-height:70px!important;height:auto!important;
+ padding:7px 6px!important;
+}
+.ownerCompactRow .listDragHandle{
+ grid-column:1!important;grid-row:1!important;
+ width:26px!important;min-width:26px!important;height:34px!important;
+ flex-basis:26px!important;align-self:center!important;justify-self:center!important;
+ border-radius:5px!important;
+}
+.ownerCompactThumb{
+ grid-column:2!important;grid-row:1!important;
+ width:54px!important;height:54px!important;min-width:54px!important;
+ align-self:center!important;
+}
+.ownerCompactRow .ownerCompactMain{
+ grid-column:3!important;grid-row:1!important;
+ display:flex!important;flex-direction:column!important;
+ align-items:flex-start!important;justify-content:center!important;
+ width:100%!important;min-width:0!important;min-height:0!important;
+ padding:0!important;overflow:hidden!important;
+}
+.ownerCompactRow .ownerCompactName{
+ display:-webkit-box!important;-webkit-box-orient:vertical!important;
+ -webkit-line-clamp:2!important;
+ width:100%!important;max-width:100%!important;
+ white-space:normal!important;overflow:hidden!important;
+ font-size:12px!important;line-height:1.25!important;
+ overflow-wrap:anywhere!important;
+}
+.ownerCompactSite{font-size:10px!important;margin-top:3px!important}
+.ownerCompactMeta{
+ grid-column:4!important;grid-row:1!important;
+ display:flex!important;flex-direction:column!important;
+ align-items:flex-end!important;justify-content:center!important;
+ max-width:64px!important;min-width:0!important;
+ font-size:11px!important;
+}
+.ownerCompactMeta b{white-space:normal!important;text-align:right!important}
+.ownerCompactMeta .ownerReservationStatus{font-size:9px!important;white-space:normal!important;text-align:right!important}
+.ownerCompactActions{
+ grid-column:5!important;grid-row:1!important;
+ display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;
+ gap:4px!important;width:auto!important;min-width:0!important;
+}
+.ownerCompactActions .ownerCompactEdit{
+ width:58px!important;min-width:58px!important;height:27px!important;min-height:27px!important;
+ padding:0 4px!important;font-size:10px!important;
+}
+.ownerCompactActions .ownerCompactDelete{
+ width:28px!important;min-width:28px!important;height:27px!important;min-height:27px!important;
+}
+.ownerCompactRow>*{min-width:0!important}
+@media(max-width:420px){
+ .ownerCompactRow{grid-template-columns:22px 48px minmax(0,1fr) auto auto!important;column-gap:5px!important;min-height:64px!important;padding:6px 4px!important}
+ .ownerCompactRow .listDragHandle{width:22px!important;min-width:22px!important;height:30px!important;flex-basis:22px!important}
+ .ownerCompactThumb{width:48px!important;height:48px!important;min-width:48px!important}
+ .ownerCompactRow .ownerCompactName{font-size:11px!important}
+ .ownerCompactSite{font-size:9px!important}
+ .ownerCompactMeta{max-width:52px!important;font-size:10px!important}
+ .ownerCompactActions .ownerCompactEdit{width:52px!important;min-width:52px!important;height:25px!important;min-height:25px!important;font-size:9px!important}
+ .ownerCompactActions .ownerCompactDelete{width:25px!important;min-width:25px!important;height:25px!important;min-height:25px!important}
+}
