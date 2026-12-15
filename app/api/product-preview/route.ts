@@ -45,6 +45,25 @@ function readJsonLd(html: string) {
   return { title: "", image: "", description: "" };
 }
 
+function decathlonDataFromHtml(html: string) {
+  const clean = (value: string) => decode(value.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
+  const h1 = html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i)?.[1] || "";
+  const imageTags = html.match(/<img\\b[^>]*>/gi) || [];
+  const imageFromTag = imageTags.map(tag =>
+    attribute(tag, "src") || attribute(tag, "data-src") ||
+    attribute(tag, "data-original") || attribute(tag, "srcset").split(",")[0]?.trim().split(/\\s+/)[0] || ""
+  ).map(decode).find(value => /contents\\.mediadecathlon\\.com\\//i.test(value)) || "";
+  const embeddedImage = html.match(/https?:\\?\\?\\/\\?\\/contents\\.mediadecathlon\\.com\\/[^"'\\s<>]+/i)?.[0] || "";
+  const price = metaValue(html, "product:price:amount") || metaValue(html, "og:price:amount");
+  const description = metaValue(html, "og:description") || metaValue(html, "description");
+  return {
+    title: clean(h1),
+    image: imageFromTag || decode(embeddedImage.replace(/\\\\\\//g, "/")),
+    description,
+    price
+  };
+}
+
 function zalandoImageFromHtml(html: string) {
   const tags = html.match(/<img\b[^>]*>/gi) || [];
   for (const tag of tags) {
@@ -255,7 +274,8 @@ export async function POST(request: NextRequest) {
     const titleTag = html.match(/<title[^>]*>([\s\S]*?)<[/]title>/i)?.[1] || "";
     const amazon = finalUrl.hostname.toLowerCase().includes("amazon.");
     const amazonTitle = amazon ? html.match(/id=["']productTitle["'][^>]*>([\s\S]*?)<\/span>/i)?.[1]?.replace(/<[^>]*>/g, " ").trim() || "" : "";
-    let title = amazonTitle || jsonLd.title || metaValue(html, "og:title") || metaValue(html, "twitter:title") || decode(titleTag.replace(/<[^>]*>/g, " ").trim());
+    const decathlonData = isDecathlon ? decathlonDataFromHtml(html) : { title: "", image: "", description: "", price: "" };
+    let title = amazonTitle || jsonLd.title || metaValue(html, "og:title") || metaValue(html, "twitter:title") || decathlonData.title || decode(titleTag.replace(/<[^>]*>/g, " ").trim());
     if (isZalando && (!title || /^(zalando|zalando\.it)$/i.test(title.trim()))) title = zalandoTitleFromUrl(finalUrl);
     if (isDecathlon && (!title || /^(decathlon|decathlon\.it)$/i.test(title.trim()))) {
       const retryResult = await fetchExternalPage(input, true);
@@ -283,10 +303,10 @@ export async function POST(request: NextRequest) {
         title=decode(slug.replace(/[-_]+/g," ").replace(/\\b[A-Z0-9]{10}\\b/g,"").trim());
       }
     }
-    let image = includeImage ? (metaValue(html, "og:image") || metaValue(html, "twitter:image") || jsonLd.image) : "";
+    let image = includeImage ? (metaValue(html, "og:image") || metaValue(html, "twitter:image") || jsonLd.image || decathlonData.image) : "";
     if (includeImage && !image && amazon) image = amazonMainImage(html);
     if (includeImage && !image && isZalando) image = zalandoImageFromHtml(html);
-    let description = metaValue(html, "og:description") || metaValue(html, "description") || jsonLd.description;
+    let description = metaValue(html, "og:description") || metaValue(html, "description") || jsonLd.description || decathlonData.description;
     if (isZalando && !description) description = zalandoDescriptionFromHtml(html);
     if (isZalando && (!image || !description)) {
       const known = knownZalandoProduct(zalandoArticleCode(finalUrl));
