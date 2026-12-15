@@ -2236,3 +2236,33 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:foc
     font-size: 16px !important;
   }
 }
+
+
+/* Vista elenco compatta: stile a righe, senza introdurre nuovi comandi. */
+.ownerCompactList{display:flex;flex-direction:column;gap:0!important;border-top:1px solid #e6e9ed}
+.ownerCompactRow{display:flex;align-items:center;gap:10px;min-width:0;padding:11px 8px!important;background:#fff!important;border:0!important;border-bottom:1px solid #e6e9ed!important;border-radius:0!important}
+.ownerCompactThumb{display:grid;place-items:center;flex:0 0 64px;width:64px;height:64px;padding:0;border:0;border-radius:7px;background:#f3f5f6;color:#719b98;overflow:hidden;cursor:pointer}
+.ownerCompactThumb img{width:100%;height:100%;object-fit:contain}
+.ownerCompactMain{display:flex!important;flex-direction:column;justify-content:center;gap:4px;flex:1 1 auto!important;min-width:0;text-align:left!important}
+.ownerCompactName{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;line-height:1.3;font-weight:650;overflow-wrap:anywhere}
+.ownerCompactSite{font-size:12px;color:#858b91;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ownerCompactMeta{display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-end;gap:5px;max-width:100px;font-size:14px;color:#555}
+.ownerCompactMeta b{font-weight:700;white-space:nowrap}
+.ownerCompactActions{display:flex;flex:0 0 auto;gap:5px}
+.sharedCompactList{gap:0!important;border-top:1px solid #e6e9ed}
+.sharedCompactRow{gap:10px!important;padding:11px 8px!important;background:#fff!important;border:0!important;border-bottom:1px solid #e6e9ed!important;border-radius:0!important}
+.sharedCompactRow>img,.sharedCompactRow>.sharedCompactPlaceholder{width:64px!important;height:64px!important;flex-basis:64px!important;border-radius:7px!important}
+.sharedCompactInfo b{font-size:15px!important;line-height:1.3!important;color:#454a50!important}
+.sharedCompactInfo small{margin-top:5px!important;font-size:12px!important;color:#858b91!important}
+.sharedCompactRow .reserveButton{background:#e5f1ef!important;color:#477d78!important;border:1px solid #d5e7e4!important}
+@media(max-width:520px){
+ .ownerCompactRow{gap:7px;padding:10px 4px!important}
+ .ownerCompactThumb{flex-basis:54px;width:54px;height:54px}
+ .ownerCompactName{font-size:14px}
+ .ownerCompactMeta{max-width:78px;font-size:12px}
+ .ownerCompactActions{gap:3px}
+ .ownerCompactEdit{font-size:11px!important;padding:5px 7px!important}
+ .sharedCompactRow{gap:7px!important;padding:10px 4px!important}
+ .sharedCompactRow>img,.sharedCompactRow>.sharedCompactPlaceholder{width:54px!important;height:54px!important;flex-basis:54px!important}
+ .sharedCompactRow .reserveButton{min-width:68px!important;min-height:34px!important;padding:6px 8px!important;font-size:11px!important}
+}
