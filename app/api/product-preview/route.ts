@@ -46,19 +46,19 @@ function readJsonLd(html: string) {
 }
 
 function decathlonDataFromHtml(html: string) {
-  const clean = (value: string) => decode(value.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim());
-  const h1 = html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i)?.[1] || "";
-  const imageTags = html.match(/<img\\b[^>]*>/gi) || [];
+  const clean = (value: string) => decode(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
+  const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || "";
+  const imageTags = html.match(/<img\b[^>]*>/gi) || [];
   const imageFromTag = imageTags.map(tag =>
     attribute(tag, "src") || attribute(tag, "data-src") ||
-    attribute(tag, "data-original") || attribute(tag, "srcset").split(",")[0]?.trim().split(/\\s+/)[0] || ""
-  ).map(decode).find(value => /contents\\.mediadecathlon\\.com\\//i.test(value)) || "";
-  const embeddedImage = html.match(/https?:\\?\\?\\/\\?\\/contents\\.mediadecathlon\\.com\\/[^"'\\s<>]+/i)?.[0] || "";
+    attribute(tag, "data-original") || attribute(tag, "srcset").split(",")[0]?.trim().split(/\s+/)[0] || ""
+  ).map(decode).find(value => /contents\.mediadecathlon\.com\//i.test(value)) || "";
+  const embeddedImage = html.match(/https?:\\?\/\\?\/contents\.mediadecathlon\.com\/[^"'\s<>]+/i)?.[0] || "";
   const price = metaValue(html, "product:price:amount") || metaValue(html, "og:price:amount");
   const description = metaValue(html, "og:description") || metaValue(html, "description");
   return {
     title: clean(h1),
-    image: imageFromTag || decode(embeddedImage.replace(/\\\\\\//g, "/")),
+    image: imageFromTag || decode(embeddedImage.replace(/\\\//g, "/")),
     description,
     price
   };
