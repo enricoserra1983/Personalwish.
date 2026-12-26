@@ -45,6 +45,15 @@ function readJsonLd(html: string) {
   return { title: "", image: "", description: "" };
 }
 
+function decathlonTitleFromUrl(url: URL) {
+  const segments = url.pathname.split("/").filter(Boolean);
+  const productIndex = segments.findIndex(segment => segment.toLowerCase() === "p");
+  const candidate = productIndex >= 0 ? segments[productIndex + 1] : segments.find(segment => /[a-z]{3,}/i.test(segment) && !/^R-p-/i.test(segment));
+  if (!candidate) return "";
+  const title = decode(candidate.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").replace(/\bR p \d+\b/i, "").trim());
+  return title.length >= 4 ? title : "";
+}
+
 function decathlonDataFromHtml(html: string) {
   const clean = (value: string) => decode(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
   const scripts = html.match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
@@ -272,6 +281,18 @@ export async function POST(request: NextRequest) {
         }
       }
     } catch (error) {
+      if (isDecathlon) {
+        const fallbackTitle = decathlonTitleFromUrl(input);
+        if (fallbackTitle) {
+          return NextResponse.json({
+            title: fallbackTitle,
+            image: "",
+            description: "",
+            url: input.toString(),
+            partial: true
+          });
+        }
+      }
       if (!isZalandoInput) throw error;
       const fallbackTitle = zalandoTitleFromUrl(input);
       const known = knownZalandoProduct(zalandoArticleCode(input));
@@ -288,6 +309,18 @@ export async function POST(request: NextRequest) {
     }
     const isZalando = /(^|\.)zalando\./i.test(finalUrl.hostname);
     if (!response.ok) {
+      if (isDecathlon) {
+        const fallbackTitle = decathlonTitleFromUrl(input);
+        if (fallbackTitle) {
+          return NextResponse.json({
+            title: fallbackTitle,
+            image: "",
+            description: "",
+            url: input.toString(),
+            partial: true
+          });
+        }
+      }
       if (isZalandoInput) {
         const fallbackTitle = zalandoTitleFromUrl(input);
         const known = knownZalandoProduct(zalandoArticleCode(input));
