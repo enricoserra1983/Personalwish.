@@ -47,6 +47,27 @@ function readJsonLd(html: string) {
 
 function decathlonDataFromHtml(html: string) {
   const clean = (value: string) => decode(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
+  const scripts = html.match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
+  let product: any = null;
+  for (const script of scripts) {
+    const raw = script.replace(/^<script\b[^>]*>/i, "").replace(/<\/script>$/i, "").trim();
+    try {
+      const root = JSON.parse(decode(raw));
+      const pending = Array.isArray(root) ? [...root] : [root];
+      while (pending.length) {
+        const item = pending.shift();
+        if (!item || typeof item !== "object") continue;
+        if (Array.isArray(item)) { pending.push(...item); continue; }
+        const types = Array.isArray(item["@type"]) ? item["@type"] : [item["@type"]];
+        if (types.some((type: unknown) => String(type).toLowerCase() === "product")) {
+          product = item;
+          break;
+        }
+        pending.push(...Object.values(item));
+      }
+      if (product) break;
+    } catch {}
+  }
   const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || "";
   const imageTags = html.match(/<img\b[^>]*>/gi) || [];
   const imageFromTag = imageTags.map(tag =>
@@ -54,16 +75,28 @@ function decathlonDataFromHtml(html: string) {
     attribute(tag, "data-original") || attribute(tag, "srcset").split(",")[0]?.trim().split(/\s+/)[0] || ""
   ).map(decode).find(value => /contents\.mediadecathlon\.com\//i.test(value)) || "";
   const embeddedImage = html.match(/https?:\\?\/\\?\/contents\.mediadecathlon\.com\/[^"'\s<>]+/i)?.[0] || "";
-  const price = metaValue(html, "product:price:amount") || metaValue(html, "og:price:amount");
-  const description = metaValue(html, "og:description") || metaValue(html, "description");
+  const rawImage = product?.image;
+  const productImage = typeof rawImage === "string" ? rawImage
+    : Array.isArray(rawImage) ? (typeof rawImage[0] === "string" ? rawImage[0] : rawImage[0]?.url || "")
+    : rawImage?.url || "";
+  const offers = Array.isArray(product?.offers) ? product.offers[0] : product?.offers;
+  const priceSpecification = Array.isArray(offers?.priceSpecification)
+    ? offers.priceSpecification[0] : offers?.priceSpecification;
+  const structuredPrice = offers?.price ?? priceSpecification?.price ?? "";
+  const price = metaValue(html, "product:price:amount")
+    || metaValue(html, "og:price:amount")
+    || (structuredPrice !== "" && structuredPrice != null ? String(structuredPrice) : "");
+  const description = metaValue(html, "og:description")
+    || metaValue(html, "description")
+    || String(product?.description || "");
+  const title = clean(h1) || String(product?.name || "") || metaValue(html, "og:title") || metaValue(html, "twitter:title");
   return {
-    title: clean(h1),
-    image: imageFromTag || decode(embeddedImage.replace(/\\\//g, "/")),
+    title,
+    image: imageFromTag || decode(embeddedImage.replace(/\\\//g, "/")) || productImage,
     description,
     price
   };
 }
-
 function zalandoImageFromHtml(html: string) {
   const tags = html.match(/<img\b[^>]*>/gi) || [];
   for (const tag of tags) {
@@ -172,6 +205,23 @@ async function fetchExternalPage(startUrl: URL, retry = false) {
   throw new Error("Troppi reindirizzamenti");
 }
 
+async function fetchDecathlonPage(input: URL) {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const result = await fetchExternalPage(input, attempt > 0);
+      if (![403, 429, 503].includes(result.response.status) || attempt === 2) return result;
+      await result.response.body?.cancel();
+    } catch (error) {
+      lastError = error;
+      if (attempt === 2) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
+  }
+  if (lastError instanceof Error) throw lastError;
+  throw new Error("Decathlon non ha restituito una pagina leggibile");
+}
+
 async function readLimitedText(response: Response, maxBytes: number) {
   const reader = response.body?.getReader();
   if (!reader) return "";
@@ -213,9 +263,13 @@ export async function POST(request: NextRequest) {
     let response: Response;
     let finalUrl: URL;
     try {
-      ({ response, finalUrl } = await fetchExternalPage(input));
-      if ((isAmazon || isDecathlon) && [403, 429, 503].includes(response.status)) {
-        ({ response, finalUrl } = await fetchExternalPage(input, true));
+      if (isDecathlon) {
+        ({ response, finalUrl } = await fetchDecathlonPage(input));
+      } else {
+        ({ response, finalUrl } = await fetchExternalPage(input));
+        if (isAmazon && [403, 429, 503].includes(response.status)) {
+          ({ response, finalUrl } = await fetchExternalPage(input, true));
+        }
       }
     } catch (error) {
       if (!isZalandoInput) throw error;
@@ -256,7 +310,7 @@ export async function POST(request: NextRequest) {
     }
     let html = await readLimitedText(response, 2500000);
     if (isAmazon && /captcha|robot check|validatecaptcha|sorry.{0,30}automated/i.test(html)) {
-      const retryResult = await fetchExternalPage(input, true);
+      const retryResult = await fetchDecathlonPage(input);
       if (retryResult.response.ok) {
         const retryType = retryResult.response.headers.get("content-type") || "";
         if (retryType.toLowerCase().includes("text/html") || retryType.toLowerCase().includes("application/xhtml+xml")) {
@@ -274,20 +328,24 @@ export async function POST(request: NextRequest) {
     const titleTag = html.match(/<title[^>]*>([\s\S]*?)<[/]title>/i)?.[1] || "";
     const amazon = finalUrl.hostname.toLowerCase().includes("amazon.");
     const amazonTitle = amazon ? html.match(/id=["']productTitle["'][^>]*>([\s\S]*?)<\/span>/i)?.[1]?.replace(/<[^>]*>/g, " ").trim() || "" : "";
-    const decathlonData = isDecathlon ? decathlonDataFromHtml(html) : { title: "", image: "", description: "", price: "" };
-    let title = amazonTitle || jsonLd.title || metaValue(html, "og:title") || metaValue(html, "twitter:title") || decathlonData.title || decode(titleTag.replace(/<[^>]*>/g, " ").trim());
+    let decathlonData = isDecathlon ? decathlonDataFromHtml(html) : { title: "", image: "", description: "", price: "" };
+    let title = isDecathlon
+      ? (decathlonData.title || jsonLd.title || metaValue(html, "og:title") || metaValue(html, "twitter:title") || decode(titleTag.replace(/<[^>]*>/g, " ").trim()))
+      : (amazonTitle || jsonLd.title || metaValue(html, "og:title") || metaValue(html, "twitter:title") || decode(titleTag.replace(/<[^>]*>/g, " ").trim()));
     if (isZalando && (!title || /^(zalando|zalando\.it)$/i.test(title.trim()))) title = zalandoTitleFromUrl(finalUrl);
     if (isDecathlon && (!title || /^(decathlon|decathlon\.it)$/i.test(title.trim()))) {
-      const retryResult = await fetchExternalPage(input, true);
+      const retryResult = await fetchDecathlonPage(input);
       if (retryResult.response.ok) {
         const retryType = retryResult.response.headers.get("content-type") || "";
         if (retryType.toLowerCase().includes("text/html") || retryType.toLowerCase().includes("application/xhtml+xml")) {
           const retryHtml = await readLimitedText(retryResult.response, 2500000);
           const retryJsonLd = readJsonLd(retryHtml);
           const retryTitleTag = retryHtml.match(/<title[^>]*>([\\s\\S]*?)<[/]title>/i)?.[1] || "";
-          const retryTitle = retryJsonLd.title || metaValue(retryHtml, "og:title") || metaValue(retryHtml, "twitter:title") || decode(retryTitleTag.replace(/<[^>]*>/g, " ").trim());
+          const retryDecathlonData = decathlonDataFromHtml(retryHtml);
+          const retryTitle = retryDecathlonData.title || retryJsonLd.title || metaValue(retryHtml, "og:title") || metaValue(retryHtml, "twitter:title") || decode(retryTitleTag.replace(/<[^>]*>/g, " ").trim());
           if (retryTitle && !/^(decathlon|decathlon\\.it)$/i.test(retryTitle.trim())) {
             html = retryHtml;
+            decathlonData = retryDecathlonData;
             response = retryResult.response;
             finalUrl = retryResult.finalUrl;
             title = retryTitle;
@@ -303,10 +361,14 @@ export async function POST(request: NextRequest) {
         title=decode(slug.replace(/[-_]+/g," ").replace(/\\b[A-Z0-9]{10}\\b/g,"").trim());
       }
     }
-    let image = includeImage ? (metaValue(html, "og:image") || metaValue(html, "twitter:image") || jsonLd.image || decathlonData.image) : "";
+    let image = includeImage ? (isDecathlon
+      ? (decathlonData.image || metaValue(html, "og:image") || metaValue(html, "twitter:image") || jsonLd.image)
+      : (metaValue(html, "og:image") || metaValue(html, "twitter:image") || jsonLd.image)) : "";
     if (includeImage && !image && amazon) image = amazonMainImage(html);
     if (includeImage && !image && isZalando) image = zalandoImageFromHtml(html);
-    let description = metaValue(html, "og:description") || metaValue(html, "description") || jsonLd.description || decathlonData.description;
+    let description = isDecathlon
+      ? (decathlonData.description || metaValue(html, "og:description") || metaValue(html, "description") || jsonLd.description)
+      : (metaValue(html, "og:description") || metaValue(html, "description") || jsonLd.description);
     if (isZalando && !description) description = zalandoDescriptionFromHtml(html);
     if (isZalando && (!image || !description)) {
       const known = knownZalandoProduct(zalandoArticleCode(finalUrl));
@@ -320,7 +382,7 @@ export async function POST(request: NextRequest) {
     if (image) {
       try { image = new URL(image, finalUrl).toString(); } catch { image = ""; }
     }
-    return NextResponse.json({ title, image, description, url: finalUrl.toString() });
+    return NextResponse.json({ title, image, description, ...(isDecathlon && decathlonData.price ? { price: decathlonData.price } : {}), url: finalUrl.toString() });
   } catch {
     return NextResponse.json({ error: "Non è stato possibile recuperare il prodotto. Puoi compilare i campi manualmente." }, { status: 422 });
   }

@@ -1022,18 +1022,20 @@ export default function Home() {
     setFetchingProduct(true);setError("");setWishUrl(url);
     const host=new URL(url).hostname.toLowerCase();
     const isAmazon=host.includes("amazon.")||host==="amzn.eu"||host.endsWith(".amzn.eu");
+    const isDecathlon=host==="decathlon.it"||host.endsWith(".decathlon.it");
     try{
       let lastError:Error|null=null;
       const attempts=isAmazon?3:1;
       for(let attempt=0;attempt<attempts;attempt++){
         try{
-          const response=await fetch("/api/product-preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url,includeImage:true}),signal:AbortSignal.timeout(17000)});
+          const response=await fetch("/api/product-preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url,includeImage:true}),signal:AbortSignal.timeout(isDecathlon?42000:17000)});
           const data=await response.json();
           if(!response.ok)throw new Error(data.error||"Il negozio non ha restituito i dati del prodotto.");
           if(!data.title)throw new Error("Nome non disponibile.");
           setNewWish(data.title);
           if(data.image){setWishImage(data.image);setWishImagePreview(data.image);}
           if(data.description)setWishDescription(data.description);
+          if(isDecathlon&&data.price!=null&&String(data.price).trim())setWishPrice(String(data.price).replace(",", "."));
           if(isAmazon&&!data.image)setError("Nome recuperato. Amazon non ha fornito la foto: puoi aggiungerla dalla galleria.");
           lastError=null;
           break;
