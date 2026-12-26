@@ -256,7 +256,7 @@ export async function POST(request: NextRequest) {
     }
     let html = await readLimitedText(response, 2500000);
     if (isAmazon && /captcha|robot check|validatecaptcha|sorry.{0,30}automated/i.test(html)) {
-      const retryResult = await fetchExternalPage(input, true);
+      const retryResult = await fetchDecathlonPage(input);
       if (retryResult.response.ok) {
         const retryType = retryResult.response.headers.get("content-type") || "";
         if (retryType.toLowerCase().includes("text/html") || retryType.toLowerCase().includes("application/xhtml+xml")) {
@@ -274,7 +274,7 @@ export async function POST(request: NextRequest) {
     const titleTag = html.match(/<title[^>]*>([\s\S]*?)<[/]title>/i)?.[1] || "";
     const amazon = finalUrl.hostname.toLowerCase().includes("amazon.");
     const amazonTitle = amazon ? html.match(/id=["']productTitle["'][^>]*>([\s\S]*?)<\/span>/i)?.[1]?.replace(/<[^>]*>/g, " ").trim() || "" : "";
-    const decathlonData = isDecathlon ? decathlonDataFromHtml(html) : { title: "", image: "", description: "", price: "" };
+    let decathlonData = isDecathlon ? decathlonDataFromHtml(html) : { title: "", image: "", description: "", price: "" };
     let title = amazonTitle || jsonLd.title || metaValue(html, "og:title") || metaValue(html, "twitter:title") || decathlonData.title || decode(titleTag.replace(/<[^>]*>/g, " ").trim());
     if (isZalando && (!title || /^(zalando|zalando\.it)$/i.test(title.trim()))) title = zalandoTitleFromUrl(finalUrl);
     if (isDecathlon && (!title || /^(decathlon|decathlon\.it)$/i.test(title.trim()))) {
@@ -285,9 +285,11 @@ export async function POST(request: NextRequest) {
           const retryHtml = await readLimitedText(retryResult.response, 2500000);
           const retryJsonLd = readJsonLd(retryHtml);
           const retryTitleTag = retryHtml.match(/<title[^>]*>([\\s\\S]*?)<[/]title>/i)?.[1] || "";
-          const retryTitle = retryJsonLd.title || metaValue(retryHtml, "og:title") || metaValue(retryHtml, "twitter:title") || decode(retryTitleTag.replace(/<[^>]*>/g, " ").trim());
+          const retryDecathlonData = decathlonDataFromHtml(retryHtml);
+          const retryTitle = retryDecathlonData.title || retryJsonLd.title || metaValue(retryHtml, "og:title") || metaValue(retryHtml, "twitter:title") || decode(retryTitleTag.replace(/<[^>]*>/g, " ").trim());
           if (retryTitle && !/^(decathlon|decathlon\\.it)$/i.test(retryTitle.trim())) {
             html = retryHtml;
+            decathlonData = retryDecathlonData;
             response = retryResult.response;
             finalUrl = retryResult.finalUrl;
             title = retryTitle;
